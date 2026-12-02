@@ -186,7 +186,7 @@ def webhook():
     return "ok"
 
 
-def call(method: str, data: JsonObj | dict[str, Any] | None = None, timeout: int | None = None, retries: int = 3) -> tuple[bool, Any]:
+def call(method: str, data: JsonObj | dict[str, Any] | None = None, timeout: int | None = None, retries: int = 6) -> tuple[bool, Any]:
     if timeout is not None and timeout <= 0:
         timeout = None
     json = None
@@ -273,6 +273,7 @@ def set_webhook(allowed_updates: list[str] | None = None):
     ok, r = setWebhook(get_url(webhook_route), webhook_token, allowed_updates)
     if not ok:
         raise Exception(f"tgapi: cant set webhook\n{r}")
+    return r
 
 
 def configure_webhook(set: bool, allowed_updates: list[str] | None = None):
