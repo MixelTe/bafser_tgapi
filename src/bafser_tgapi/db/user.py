@@ -18,6 +18,7 @@ class TgUserBase(UserBase):
     username: Mapped[str] = mapped_column(String(128))
     language_code: Mapped[str] = mapped_column(String(16))
 
+    # fmt: off
     @classmethod
     def new(cls, id_tg: int, is_bot: bool, first_name: str, last_name: str, username: str, language_code: str,
             *_: Any, db_sess: Session | None = None, **__: Any) -> Self:
@@ -32,6 +33,7 @@ class TgUserBase(UserBase):
              id_tg: int, is_bot: bool, first_name: str, last_name: str, username: str, language_code: str, **kwargs: Any) -> Self:
         return cls(**user_kwargs,
                    id_tg=id_tg, is_bot=is_bot, first_name=first_name, last_name=last_name, username=username, language_code=language_code)
+    # fmt: on
 
     @classmethod
     @override

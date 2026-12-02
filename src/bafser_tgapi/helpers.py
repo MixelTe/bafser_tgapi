@@ -1,4 +1,5 @@
-from typing import Sequence, TypeAlias
+from collections.abc import Sequence
+from typing import TypeAlias
 
 from .methods import *
 from .types import *
@@ -9,10 +10,12 @@ ME = MessageEntity
 
 
 def reply_markup(*btns: Sequence[tuple[text, cmd] | InlineKeyboardButton]):
+    # fmt: off
     return InlineKeyboardMarkup(inline_keyboard=[[
         el if isinstance(el, InlineKeyboardButton) else InlineKeyboardButton.callback(el[0], el[1])
         for el in row
     ] for row in btns])
+    # fmt: on
 
 
 def build_msg(begining: str = ""):
@@ -30,14 +33,28 @@ class MsgBuilder:
     def build(self):
         return self._text, self._entities
 
-    def _append(self, type: ME.Type, text: "str | MsgBuilder", *,
-                url: JsonOpt[str] = Undefined, user: JsonOpt[ME._User] = Undefined,
-                language: JsonOpt[str] = Undefined, custom_emoji_id: JsonOpt[str] = Undefined):
+    def _append(
+        self,
+        type: ME.Type,
+        text: "str | MsgBuilder",
+        *,
+        url: JsonOpt[str] = Undefined,
+        user: JsonOpt[ME._User] = Undefined,
+        language: JsonOpt[str] = Undefined,
+        custom_emoji_id: JsonOpt[str] = Undefined,
+    ):
         if isinstance(text, MsgBuilder):
             self._append_builder(text)
             text = text._text
-        e = ME(type=type, offset=ME.len(self._text), length=ME.len(text),
-               url=url, user=user, language=language, custom_emoji_id=custom_emoji_id)
+        e = ME(
+            type=type,
+            offset=ME.len(self._text),
+            length=ME.len(text),
+            url=url,
+            user=user,
+            language=language,
+            custom_emoji_id=custom_emoji_id,
+        )
         self._text += text
         self._entities.append(e)
         return self

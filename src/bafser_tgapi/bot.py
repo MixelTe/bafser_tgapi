@@ -1,9 +1,8 @@
-# ruff: noqa: F403
-# ruff: noqa: F405
 import re
+from collections.abc import Callable, Iterable, Iterator
 from functools import wraps
 from logging import Logger
-from typing import Callable, Iterable, Type, TypeAlias, TypeVar, cast
+from typing import TypeAlias, TypeVar, cast
 
 from bafser import ParametrizedLogger, add_logger, create_log_handler, strfind
 from typing_extensions import Protocol, Self
@@ -107,7 +106,7 @@ class Bot:
         return r
 
     @classmethod
-    def add_command(cls: Type[T], name: str | None = None, *, desc: tcmd_dsc | None = None, desc_adm: tcmd_dsc | None = None):
+    def add_command(cls: type[T], name: str | None = None, *, desc: tcmd_dsc | None = None, desc_adm: tcmd_dsc | None = None):
         def wrapper(fn: Bot.tcmd_fn[T]):
             command = name if name else fn.__name__
             if "<" in command:
@@ -142,7 +141,7 @@ class Bot:
                     m = regex.match(cmd)
                     if not m or len(m.groups()) != len(varnames):
                         return None
-                    return dict(zip(varnames, m.groups()))
+                    return dict(zip(varnames, m.groups(), strict=False))
 
                 fn.comparer = comparer  # type: ignore
 
@@ -152,7 +151,7 @@ class Bot:
         return wrapper
 
     @classmethod
-    def cmd_for_admin(cls: Type[T], fn: tcmd_fn[T]):
+    def cmd_for_admin(cls: type[T], fn: tcmd_fn[T]):
         @wraps(fn)
         def wrapped(bot: T, args: BotCmdArgs, **kwargs: str):
             if bot.chat is None or bot.sender is None:
@@ -201,42 +200,42 @@ class Bot:
             fn(self)
 
     @classmethod
-    def on_message(cls: Type[T], fn: tcallback[T]):
+    def on_message(cls: type[T], fn: tcallback[T]):
         cls._callback[cls.on_message] = fn
         return fn
 
     @classmethod
-    def on_inline_query(cls: Type[T], fn: tcallback[T]):
+    def on_inline_query(cls: type[T], fn: tcallback[T]):
         cls._callback[cls.on_inline_query] = fn
         return fn
 
     @classmethod
-    def on_chosen_inline_result(cls: Type[T], fn: tcallback[T]):
+    def on_chosen_inline_result(cls: type[T], fn: tcallback[T]):
         cls._callback[cls.on_chosen_inline_result] = fn
         return fn
 
     @classmethod
-    def on_my_chat_member(cls: Type[T], fn: tcallback[T]):
+    def on_my_chat_member(cls: type[T], fn: tcallback[T]):
         cls._callback[cls.on_my_chat_member] = fn
         return fn
 
     @classmethod
-    def on_forum_topic_created(cls: Type[T], fn: tcallback[T]):
+    def on_forum_topic_created(cls: type[T], fn: tcallback[T]):
         cls._callback[cls.on_forum_topic_created] = fn
         return fn
 
     @classmethod
-    def on_forum_topic_edited(cls: Type[T], fn: tcallback[T]):
+    def on_forum_topic_edited(cls: type[T], fn: tcallback[T]):
         cls._callback[cls.on_forum_topic_edited] = fn
         return fn
 
     @classmethod
-    def on_forum_topic_closed(cls: Type[T], fn: tcallback[T]):
+    def on_forum_topic_closed(cls: type[T], fn: tcallback[T]):
         cls._callback[cls.on_forum_topic_closed] = fn
         return fn
 
     @classmethod
-    def on_forum_topic_reopened(cls: Type[T], fn: tcallback[T]):
+    def on_forum_topic_reopened(cls: type[T], fn: tcallback[T]):
         cls._callback[cls.on_forum_topic_reopened] = fn
         return fn
 
@@ -321,7 +320,7 @@ class Bot:
         use_markdown: bool = False,
         reply_markup: InlineKeyboardMarkup | None = None,
         reply_parameters: ReplyParameters | None = None,
-        entities: List[MessageEntity] | None = None,
+        entities: list[MessageEntity] | None = None,
         chat_id: str | int | None = None,
         link_preview_options: LinkPreviewOptions | None = None,
     ):
@@ -330,7 +329,16 @@ class Bot:
             raise Exception("tgapi: cant send message without chat id")
         if isinstance(text, MsgBuilder):
             text, entities = text.build()
-        return sendMessage(chat_id, text, message_thread_id, use_markdown, reply_markup, reply_parameters, entities, link_preview_options)
+        return sendMessage(
+            chat_id,
+            text,
+            message_thread_id,
+            use_markdown,
+            reply_markup,
+            reply_parameters,
+            entities,
+            link_preview_options,
+        )
 
     def sendPhoto(
         self,
@@ -341,7 +349,7 @@ class Bot:
         use_markdown: bool = False,
         reply_markup: InlineKeyboardMarkup | None = None,
         reply_parameters: ReplyParameters | None = None,
-        caption_entities: List[MessageEntity] | None = None,
+        caption_entities: list[MessageEntity] | None = None,
         chat_id: str | int | None = None,
         show_caption_above_media: bool | None = None,
         has_spoiler: bool | None = None,
@@ -458,9 +466,8 @@ class BotCmdArgs(Iterable[str]):
     def __len__(self):
         return len(self.args)
 
-    def __iter__(self):
-        for arg in self.args:
-            yield arg
+    def __iter__(self) -> Iterator[str]:
+        yield from self.args
 
     def __repr__(self):
         return f"/{self.command} {repr(self.args)}"

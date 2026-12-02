@@ -1,6 +1,6 @@
-# ruff: noqa: F403
-# ruff: noqa: F405
-from typing import List, TypeAlias, Union
+# fmt: off
+# ruff: noqa: F722
+from typing import TypeAlias
 
 from .types import *
 from .utils import call
@@ -35,7 +35,7 @@ def deleteWebhook(drop_pending_updates: bool | None = None):
 # https://core.telegram.org/bots/api#sendmessage
 def sendMessage(chat_id: str | int, text: str, message_thread_id: int | None = None, use_markdown: bool = False,
                 reply_markup: InlineKeyboardMarkup | None = None, reply_parameters: ReplyParameters | None = None,
-                entities: List[MessageEntity] | None = None, link_preview_options: LinkPreviewOptions | None = None):
+                entities: list[MessageEntity] | None = None, link_preview_options: LinkPreviewOptions | None = None):
     ok, r = call("sendMessage", {
         "chat_id": chat_id,
         "message_thread_id": message_thread_id,
@@ -52,8 +52,8 @@ def sendMessage(chat_id: str | int, text: str, message_thread_id: int | None = N
 
 
 # https://core.telegram.org/bots/api#editmessagetext
-def editMessageText(chat_id: Union[int, str], message_id: int, text: str, use_markdown: bool = False,
-                    reply_markup: InlineKeyboardMarkup | None = None, entities: List[MessageEntity] | None = None,
+def editMessageText(chat_id: int | str, message_id: int, text: str, use_markdown: bool = False,
+                    reply_markup: InlineKeyboardMarkup | None = None, entities: list[MessageEntity] | None = None,
                     link_preview_options: LinkPreviewOptions | None = None):
     ok, r = call("editMessageText", {
         "chat_id": chat_id,
@@ -83,7 +83,7 @@ def editMessageText_inline(inline_message_id: str, text: str, use_markdown: bool
 
 
 # https://core.telegram.org/bots/api#editmessagereplymarkup
-def editMessageReplyMarkup(chat_id: Union[int, str], message_id: int, reply_markup: InlineKeyboardMarkup):
+def editMessageReplyMarkup(chat_id: int | str, message_id: int, reply_markup: InlineKeyboardMarkup):
     ok, r = call("editMessageReplyMarkup", {
         "chat_id": chat_id,
         "message_id": message_id,
@@ -106,7 +106,7 @@ def editMessageReplyMarkup_inline(inline_message_id: str, reply_markup: InlineKe
 
 
 # https://core.telegram.org/bots/api#deletemessage
-def deleteMessage(chat_id: Union[int, str], message_id: int):
+def deleteMessage(chat_id: int | str, message_id: int):
     ok, r = call("deleteMessage", {
         "chat_id": chat_id,
         "message_id": message_id,
@@ -193,7 +193,8 @@ def pinChatMessage(chat_id: str | int, message_id: int, disable_notification: bo
 
 
 ChatAction: TypeAlias = Literal["typing", "upload_photo", "record_video", "upload_video", "record_voice",
-                          "upload_voice", "upload_document", "choose_sticker", "find_location", "record_video_note", "upload_video_note"]
+                                "upload_voice", "upload_document", "choose_sticker", "find_location",
+                                "record_video_note", "upload_video_note"]
 
 
 # https://core.telegram.org/bots/api#sendchataction
@@ -244,7 +245,7 @@ def sendSticker(chat_id: str | int, message_thread_id: int | None, sticker: str)
 
 # https://core.telegram.org/bots/api#sendphoto
 def sendPhoto(chat_id: str | int, message_thread_id: int | None, photo: str, caption: str | None = None,
-              caption_entities: List[MessageEntity] | None = None, use_markdown: bool = False, show_caption_above_media: bool | None = None,
+              caption_entities: list[MessageEntity] | None = None, use_markdown: bool = False, show_caption_above_media: bool | None = None,
               has_spoiler: bool | None = None, disable_notification: bool | None = None, protect_content: bool | None = None,
               reply_parameters: ReplyParameters | None = None, reply_markup: InlineKeyboardMarkup | None = None):
     ok, r = call("sendPhoto", {
@@ -303,7 +304,7 @@ def forwardMessage(chat_id: str | int, message_thread_id: int | None, from_chat_
 # https://core.telegram.org/bots/api#copymessage
 def copyMessage(chat_id: str | int, message_thread_id: int | None, from_chat_id: str | int, message_id: int,
                 video_start_timestamp: int | None = None, caption: str | None = None, use_markdown: bool = False,
-                caption_entities: List[MessageEntity] | None = None, show_caption_above_media: bool | None = None,
+                caption_entities: list[MessageEntity] | None = None, show_caption_above_media: bool | None = None,
                 disable_notification: bool | None = None, protect_content: bool | None = None,
                 reply_parameters: ReplyParameters | None = None, reply_markup: InlineKeyboardMarkup | None = None):
     ok, r = call("copyMessage", {

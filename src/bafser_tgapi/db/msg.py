@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Optional, TypeVar
+from typing import Any, TypeVar
 
 from bafser import IdMixin, JsonOpt, Log, SqlAlchemyBase, Undefined, UserBase
 from sqlalchemy import BigInteger, ForeignKey, String
@@ -16,16 +16,16 @@ class MsgBase(SqlAlchemyBase, IdMixin):
     __abstract__ = True
 
     message_id: Mapped[int] = mapped_column(index=True)
-    message_thread_id: Mapped[Optional[int]] = mapped_column(index=True)
+    message_thread_id: Mapped[int | None] = mapped_column(index=True)
     chat_id: Mapped[int] = mapped_column(BigInteger, index=True)
-    text: Mapped[Optional[str]] = mapped_column(String(512))
+    text: Mapped[str | None] = mapped_column(String(512))
 
     @declared_attr
-    def reply_to_id(cls) -> Mapped[Optional[int]]:
+    def reply_to_id(cls) -> Mapped[int | None]:
         return mapped_column(ForeignKey(f"{cls.__tablename__}.id"), default=None)
 
     @declared_attr
-    def reply_to(cls: T) -> Mapped[Optional[T]]:
+    def reply_to(cls: T) -> Mapped[T | None]:
         return relationship(
             cls.__name__,
             remote_side=f"{cls.__name__}.id",
@@ -33,6 +33,7 @@ class MsgBase(SqlAlchemyBase, IdMixin):
             init=False,
         )
 
+    # fmt: off
     @classmethod
     def new(cls, creator: UserBase, message_id: int, chat_id: int, text: str | None = None, message_thread_id: int | None = None,
             reply_to_id: int | None = None, *_: Any, db_sess: Session | None = None, **kwargs: Any) -> Self:
@@ -40,17 +41,18 @@ class MsgBase(SqlAlchemyBase, IdMixin):
         msg = cls._new(db_sess, message_id, chat_id, text, message_thread_id, reply_to_id, **kwargs)
         Log.added(msg, creator, db_sess=db_sess)
         return msg
+    # fmt: on
 
     @classmethod
-    def _new(cls, db_sess: Session, message_id: int, chat_id: int, text: str | None,
-             message_thread_id: int | None, reply_to_id: int | None, **kwargs: Any) -> Self:
+    def _new(
+        cls, db_sess: Session, message_id: int, chat_id: int, text: str | None, message_thread_id: int | None, reply_to_id: int | None, **kwargs: Any
+    ) -> Self:
         msg = cls(message_id=message_id, chat_id=chat_id, text=text, message_thread_id=message_thread_id)
         msg.reply_to_id = reply_to_id
         return msg
 
     @classmethod
-    def new_from_data(cls, data: Message, reply_to_id: int | None = None, *,
-                      creator: UserBase | None = None, db_sess: Session | None = None) -> Self:
+    def new_from_data(cls, data: Message, reply_to_id: int | None = None, *, creator: UserBase | None = None, db_sess: Session | None = None) -> Self:
         creator = creator if creator is not None else UserBase.current
         return cls.new(creator, data.message_id, data.chat.id, data.text, Undefined.default(data.message_thread_id), reply_to_id, db_sess=db_sess)
 

@@ -4,11 +4,22 @@ import os
 import threading
 import time
 import traceback
-from typing import TYPE_CHECKING, Any, Callable, NoReturn, ParamSpec, Type
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, NoReturn, ParamSpec
 from urllib.parse import urlparse, urlunparse
 
 import requests
-from bafser import JsonObj, Undefined, get_app_config, override_get_current_user, override_get_db_session, response_msg
+from bafser import (
+    JsonObj,
+    Undefined,
+    UserBase,
+    get_app_config,
+    override_get_current_user,
+    override_get_db_session,
+    response_msg,
+)
+from bafser.data.user import DefaultGetter as DefaultUserGetter
+from bafser.utils.get_db_session import DefaultGetter as DefaultDBGetter
 from flask import Flask, g, has_request_context, request
 from flask import url_for as flask_url_for
 
@@ -26,12 +37,12 @@ url = ""
 devmode = False
 
 flask_app: Flask | None = None
-bot_cls: "Type[Bot] | None" = None
+bot_cls: "type[Bot] | None" = None
 webhook_route = "/webhook"
 thread_local = threading.local()
 
 
-def setup(botCls: Type["Bot"] | None = None, app: Flask | None = None, dev: bool = False):
+def setup(botCls: type["Bot"] | None = None, app: Flask | None = None, dev: bool = False):
     """`dev = app.DEV_MODE if app else dev`"""
     global bot_token, bot_name, webhook_token, url, bot_cls, devmode, flask_app
     if app:
@@ -49,6 +60,7 @@ def setup(botCls: Type["Bot"] | None = None, app: Flask | None = None, dev: bool
         raise e
 
     if bafser_config.bot_folder:
+
         def import_dir(path: str):
             import_module = path.replace("/", ".").replace("\\", ".")
             for file in os.listdir(path):
@@ -74,24 +86,26 @@ def setup(botCls: Type["Bot"] | None = None, app: Flask | None = None, dev: bool
 
 
 @override_get_db_session
-def get_db_session(getter):
+def get_db_session(getter: DefaultDBGetter):
     if has_request_context():
         return getter()
     bot = thread_local.bot if hasattr(thread_local, "bot") else None
     from . import BotWithDB
+
     if bot and isinstance(bot, BotWithDB):
         return bot.db_sess
     raise Exception("tgapi: cant get db session - no request or BotWithDB context")
 
 
 @override_get_current_user
-def get_current_user(getter, lazyload: bool, for_update: bool):
+def get_current_user(getter: DefaultUserGetter, lazyload: bool, for_update: bool) -> UserBase | None:
     if has_request_context():
         return getter(lazyload, for_update)
     bot = thread_local.bot if hasattr(thread_local, "bot") else None
     from . import BotWithDB
+
     if bot and isinstance(bot, BotWithDB):
-        return bot.user
+        return bot.user  # type: ignore
     raise Exception("tgapi: cant get current user - no request or BotWithDB context")
 
 
@@ -102,7 +116,7 @@ def read_config(path: str):
             if "=" not in line:
                 continue
             i = line.index("=")
-            key, value = line[:i], line[i + 1:]
+            key, value = line[:i], line[i + 1 :]
             data[key.strip().replace(" ", "_")] = value.strip()
     return data
 
@@ -142,6 +156,7 @@ def process_update(update: Update, req_id: str = ""):
 
 def run_long_polling():
     from .methods import getUpdates
+
     print("listening for updates...")
     update_id = -1
     while True:
@@ -207,7 +222,7 @@ P = ParamSpec("P")
 
 
 def call_async(fn: Callable[P, Any], *args: P.args, **kwargs: P.kwargs):
-    def _call(fn: Callable[P, Any], req_id, *args: P.args, **kwargs: P.kwargs):
+    def _call(fn: Callable[P, Any], req_id: Any, *args: P.args, **kwargs: P.kwargs):
         if req_id:
             thread_local.req_id = req_id
         fn(*args, **kwargs)
@@ -217,7 +232,7 @@ def call_async(fn: Callable[P, Any], *args: P.args, **kwargs: P.kwargs):
 
 
 def call_async_daemon(fn: Callable[P, Any], *args: P.args, **kwargs: P.kwargs):
-    def _call(fn: Callable[P, Any], req_id, *args: P.args, **kwargs: P.kwargs):
+    def _call(fn: Callable[P, Any], req_id: Any, *args: P.args, **kwargs: P.kwargs):
         if req_id:
             thread_local.req_id = req_id
         fn(*args, **kwargs)
@@ -229,13 +244,13 @@ def call_async_daemon(fn: Callable[P, Any], *args: P.args, **kwargs: P.kwargs):
 def __item_to_json__(item: Any) -> Any:
     if isinstance(item, dict):
         r = {}
-        for field, v in item.items():
+        for field, v in item.items():  # pyright: ignore[reportUnknownVariableType]
             v = __item_to_json__(v)
             if v is not None:
                 r[field] = v
-        return r
+        return r  # pyright: ignore[reportUnknownVariableType]
     if isinstance(item, (list, tuple)):
-        return [__item_to_json__(v) for v in item if v is not None]
+        return [__item_to_json__(v) for v in item if v is not None]  # pyright: ignore[reportUnknownVariableType]
     if isinstance(item, JsonObj):
         return item.json()
     return item
@@ -243,6 +258,7 @@ def __item_to_json__(item: Any) -> Any:
 
 def set_webhook(allowed_updates: list[str] | None = None):
     from .methods import setWebhook
+
     ok, r = setWebhook(get_url(webhook_route), webhook_token, allowed_updates)
     if not ok:
         raise Exception(f"tgapi: cant set webhook\n{r}")
@@ -251,6 +267,7 @@ def set_webhook(allowed_updates: list[str] | None = None):
 def configure_webhook(set: bool, allowed_updates: list[str] | None = None):
     global bot_token, bot_name, webhook_token, url
     from .methods import deleteWebhook, setWebhook
+
     if set:
         ok, r = setWebhook(get_url(webhook_route), webhook_token, allowed_updates)
     else:
@@ -259,8 +276,7 @@ def configure_webhook(set: bool, allowed_updates: list[str] | None = None):
     print(f"{ok}\n {r}")
 
 
-def url_for(endpoint: str, *, _anchor: str | None = None,
-            _scheme: str | None = None, _double_slash: bool = False, **values: Any):
+def url_for(endpoint: str, *, _anchor: str | None = None, _scheme: str | None = None, _double_slash: bool = False, **values: Any):
     if not flask_app:
         raise Exception("tgapi: no application")
     with flask_app.app_context(), flask_app.test_request_context():

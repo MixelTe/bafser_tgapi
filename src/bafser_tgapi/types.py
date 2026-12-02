@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Literal, TypeAlias, Union
+from typing import Any, Literal, TypeAlias
 
 from bafser import JsonObj, JsonOpt, Undefined
 from typing_extensions import override
@@ -32,8 +32,11 @@ class MessageEntity(JsonObj):
     class _User(JsonObj):
         id: int
 
-    Type = Literal["mention", "hashtag", "cashtag", "bot_command", "url", "email", "phone_number", "bold", "italic", "underline",
-                   "strikethrough", "spoiler", "blockquote", "expandable_blockquote", "code", "pre", "text_link", "text_mention", "custom_emoji"]
+    # fmt: off
+    Type = Literal["mention", "hashtag", "cashtag", "bot_command", "url", "email", "phone_number", "bold", "italic",
+                   "underline", "strikethrough", "spoiler", "blockquote", "expandable_blockquote", "code", "pre",
+                   "text_link", "text_mention", "custom_emoji"]
+    # fmt: on
     # https://core.telegram.org/bots/api#messageentity
     type: Type
     offset: int
@@ -362,10 +365,7 @@ class InputTextMessageContent(JsonObj):
 
     @staticmethod
     def nw(message_text: str, use_markdown: bool = False):
-        return InputTextMessageContent(
-            message_text=message_text,
-            parse_mode="MarkdownV2" if use_markdown else Undefined
-        )
+        return InputTextMessageContent(message_text=message_text, parse_mode="MarkdownV2" if use_markdown else Undefined)
 
 
 InputMessageContent: TypeAlias = InputTextMessageContent
@@ -450,14 +450,21 @@ class BotCommand(JsonObj):
     description: str  # 1-256 characters.
 
 
-BotCommandScopeType = Literal["default", "all_private_chats", "all_group_chats",
-                              "all_chat_administrators", "chat", "chat_administrators", "chat_member"]
+BotCommandScopeType = Literal[
+    "default",
+    "all_private_chats",
+    "all_group_chats",
+    "all_chat_administrators",
+    "chat",
+    "chat_administrators",
+    "chat_member",
+]
 
 
 class BotCommandScope(JsonObj):
     # https://core.telegram.org/bots/api#botcommandscope
     type: BotCommandScopeType
-    chat_id: JsonOpt[Union[str, int]] = Undefined
+    chat_id: JsonOpt[str | int] = Undefined
     user_id: JsonOpt[int] = Undefined
 
     @staticmethod
@@ -477,15 +484,15 @@ class BotCommandScope(JsonObj):
         return BotCommandScope(type="all_chat_administrators")
 
     @staticmethod
-    def chat(chat_id: Union[str, int]):
+    def chat(chat_id: str | int):
         return BotCommandScope(type="chat", chat_id=chat_id)
 
     @staticmethod
-    def chat_administrators(chat_id: Union[str, int]):
+    def chat_administrators(chat_id: str | int):
         return BotCommandScope(type="chat_administrators", chat_id=chat_id)
 
     @staticmethod
-    def chat_member(chat_id: Union[str, int], user_id: int):
+    def chat_member(chat_id: str | int, user_id: int):
         return BotCommandScope(type="chat_member", chat_id=chat_id, user_id=user_id)
 
 
@@ -523,9 +530,14 @@ class InputMedia(JsonObj):
     def __init__(self, media: str):
         self.media = media
 
-    def set_caption(self, caption: JsonOpt[str] = Undefined, parse_mode: JsonOpt[Literal["MarkdownV2"]] = Undefined,
-                    caption_entities: JsonOpt[list[MessageEntity]] = Undefined, show_caption_above_media: JsonOpt[bool] = Undefined,
-                    has_spoiler: JsonOpt[bool] = Undefined):
+    def set_caption(
+        self,
+        caption: JsonOpt[str] = Undefined,
+        parse_mode: JsonOpt[Literal["MarkdownV2"]] = Undefined,
+        caption_entities: JsonOpt[list[MessageEntity]] = Undefined,
+        show_caption_above_media: JsonOpt[bool] = Undefined,
+        has_spoiler: JsonOpt[bool] = Undefined,
+    ):
         self.caption = caption
         self.parse_mode = parse_mode
         self.caption_entities = caption_entities

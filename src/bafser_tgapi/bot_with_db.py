@@ -1,4 +1,4 @@
-from typing import Any, Generic, Type, TypeVar
+from typing import Any, Generic, TypeVar
 
 from bafser import Log, db_session
 from sqlalchemy.orm import Session
@@ -12,7 +12,7 @@ TUser = TypeVar("TUser", bound=TgUserBase)
 
 
 class BotWithDB(Bot, Generic[TUser]):
-    _userCls: Type[TUser]
+    _userCls: type[TUser]
     __db_sess: Session | None = None
     __user: TUser | None = None
 
@@ -52,5 +52,5 @@ class BotWithDB(Bot, Generic[TUser]):
     def __init_subclass__(cls, **kwargs: Any):
         if not hasattr(cls, "_userCls") or not cls._userCls:
             raise Exception(f"tgapi: User class is not specified: {cls.__name__}._userCls is None")
-        elif not issubclass(cls._userCls, TgUserBase):
+        elif not issubclass(cls._userCls, TgUserBase):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise Exception(f"tgapi: User class is not subclass of TgUserBase: {cls.__name__}._userCls")

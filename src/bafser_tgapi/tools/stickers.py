@@ -22,10 +22,10 @@ def stickers():
         return render_template(template)
 
     @app.route("/stickers/<name>")
-    def stickers(name):
+    def stickers(name: str):  # pyright: ignore[reportUnknownParameterType]
         ok, r = getStickerSet(name)
         if not ok:
-            return cast(dict, r), 400
+            return cast(dict, r), 400  # type: ignore
         return r.json()
 
     host = "127.0.0.1"
