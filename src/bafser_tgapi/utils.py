@@ -206,14 +206,25 @@ def call(method: str, data: JsonObj | dict[str, Any] | None = None, timeout: int
                 logging.error(f"tgapi: {method} [{resp.status_code}]\t{json}; {resp.content}", extra=log_extra)
                 return False, resp.json()
             backoff = 0.5 * (2**attempt)
-            logging.warning(f"tgapi retry {attempt + 1}/{retries}: {method} [{resp.status_code}], sleeping {backoff:.2f}s", extra=log_extra)
+            if resp.status_code == 429:
+                try:
+                    resp_data = resp.json()
+                    retry_after = resp_data.get("parameters", {}).get("retry_after", 5)
+                    backoff = max(backoff, retry_after)
+                except Exception:
+                    pass
+            logging.warning(
+                f"tgapi retry {attempt + 1}/{retries}: {method} [{resp.status_code}], sleeping {backoff:.2f}s",
+                extra=log_extra,
+            )
             time.sleep(backoff)
         except Exception as e:
+            err = f"{e}".replace(bot_token, "[bot_token]")
             if attempt >= retries:
-                logging.error(f"tgapi call error\n{e}", extra=log_extra)
+                logging.error(f"tgapi call error\n{err}", extra=log_extra)
                 raise Exception("tgapi call error") from e
             backoff = 0.5 * (2**attempt)
-            logging.warning(f"tgapi retry {attempt + 1}/{retries}: {method} {e}, sleeping {backoff:.2f}s", extra=log_extra)
+            logging.warning(f"tgapi retry {attempt + 1}/{retries}: {method} {err}, sleeping {backoff:.2f}s", extra=log_extra)
             time.sleep(backoff)
     return False, None
 
